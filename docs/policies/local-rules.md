@@ -12,7 +12,7 @@ Unlike the two files under `docs/learning/`, **this one is read.** Sixteen rules
 | [Running the gates in this environment](#running-the-gates-in-this-environment) | a gate goes red, or a command touches UTF-8 prose, or a browser gate runs long |
 | [Prove a gate red on a file no running worker owns](#prove-a-gate-red-on-a-file-no-running-worker-owns) | you are about to mutate a file to prove a gate |
 | [Line endings on this machine](#line-endings-on-this-machine) | you are asking what a file's line endings are, or whether an edit changed content |
-| [A round works in its own worktree, and a number names the tree it came from](#a-round-works-in-its-own-worktree-and-a-number-names-the-tree-it-came-from) | you are starting a round, staging a commit, running an A/B, or allocating a work-doc id |
+| [A round on main and the source of its measurements](#a-round-on-main-and-the-source-of-its-measurements) | you are starting a round, staging a commit, running an A/B, or allocating a work-doc id |
 | [A stated measure names its instrument, its population and its width](#a-stated-measure-names-its-instrument-its-population-and-its-width) | you are about to write a number into a doc, a plan or a comment |
 | [A file a tool refuses to read is a defect in the tree](#a-file-a-tool-refuses-to-read-is-a-defect-in-the-tree) | a tool calls a text file binary, or you are writing a control character or a log |
 | [Write the assignment so its answer can be checked](#write-the-assignment-so-its-answer-can-be-checked) | you are briefing a worker or a reviewer for a verdict |
@@ -59,7 +59,7 @@ The evidence the ten points rest on is in [local-rules-evidence.md](local-rules-
 
 ### The compaction setting
 
-`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` set to `25` in the `env` block of `.claude/settings.json` lands on its own, from branch `autocompact-setting`, after the book's coordinator session stops. Project `env` values apply once the workspace is trusted, and "again when a saved change alters the merged env" ([settings-reference](https://code.claude.com/docs/en/settings-reference), `env`). So a session already running in a trusted checkout picks the value up when the file lands there. The book's coordinator was running in the main checkout, in the middle of a landing, and could have compacted at a bad moment.
+`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` set to `25` in the `env` block of `.claude/settings.json` belongs in a separate commit on `main` after the book's coordinator session stops. Project `env` values apply once the workspace is trusted, and "again when a saved change alters the merged env" ([settings-reference](https://code.claude.com/docs/en/settings-reference), `env`). So a session already running in a trusted checkout picks the value up when the file lands there. The book's coordinator was running in the main checkout, in the middle of a landing, and could have compacted at a bad moment.
 
 - The variable sets "the percentage (1-100) of the auto-compact window at which auto-compaction triggers", and can only lower it. It "applies only in sessions that compact before the model's context limit", and it "Applies to both main conversations and subagents" ([env-vars](https://code.claude.com/docs/en/env-vars)). Project settings are allowed to set it.
 - Models with a native 1M window, "the Fable models, and Opus 4.7 and later on the Anthropic API", compact "at about 967K tokens by default" ([model-config](https://code.claude.com/docs/en/model-config)). The transcripts' models are Opus 5, Opus 5.5 and Fable 5.1 (F52), so 25 lands at about 242k–250k.
@@ -110,11 +110,11 @@ So: before mutating a file to prove a gate, check `git status` and the live assi
 - **A script that joins lines with `
 ` and writes a CRLF file leaves a mixed file.** Read with the same newline handling you write with (`io.open(..., newline='')` in Python preserves whatever is there), or edit through the Edit tool, which preserves the file's own endings. A mixed file is not a commit problem (the index normalises) but it is a diff-noise problem for the next reader and it has made a "did my edit change only the line I meant?" check fail for the wrong reason.
 
-## A round works in its own worktree, and a number names the tree it came from
+## A round on main and the source of its measurements
 
-Found 2026-09-19, with two other sessions editing this tree at the same time. The first version of this section read the constitution's fallback as this repository's policy and said **this repository serialises**; that was wrong. A session or agent doing anything beyond a trivial read works in its own worktree by default, because two sessions in one tree invalidate each other's comparisons, gates, and commits. Finishing a worktree means merging its branch to main and pushing, in the same session, and removing it with `git worktree remove` once merged — a worktree still on disk after its work has landed is a defect to report, not housekeeping to defer. A worktree needs its own `npm ci` before `npm test` can run there, and writes its own `out/`.
+Every round uses the primary checkout on `main`. Coordinate writes to the same files and to `out/` so each measurement describes the version the reader sees.
 
-The one thing here that genuinely must be serialised is the work-doc ID allocation, not the working tree. `docs/work/registry.json` is a plain JSON file and no allocator lives in this repository; the allocator is `../fleet/scripts/work-docs.mjs`, and it is built for worktrees: it resolves the primary checkout through Git's common directory, takes its lock there and records the allocation there, so a session in a worktree allocates in the primary checkout and two worktrees cannot take the same ID (`../fleet/scripts/test/work-docs.test.mjs`, "actual concurrent linked-worktree calls allocate in primary checkout without duplicate IDs" — a primary and a linked worktree allocating at once came back 0, 1, 2, and the worktree got no `docs/work` of its own). Allocate through it — `node scripts/work-docs.mjs create --repo <this worktree> --theme <theme>` from the fleet checkout — rather than editing the registry by hand.
+Allocate each work ID through `node scripts/work-docs.mjs create --repo ../textbook --theme <theme> --title <title> --owner <owner>` from the fleet checkout. The allocator serializes reservations in Git's common directory. Never edit `docs/work/registry.json` by hand.
 
 So, in this repo:
 
