@@ -1,3 +1,8 @@
+---
+name: study-round
+description: Run an evidence-driven textbook study round: inspect `npm run review`, diagnose flagged objectives and distractor histograms, apply the smallest targeted book/item edit, record `docs/study/rounds/<YYYY-MM-DD>.md`, and run `npm run check && npm test`.
+---
+
 # Study round
 
 Read the reader's study record, work out what they are struggling with and why, and change the book to suit. One round, ending in a commit.
