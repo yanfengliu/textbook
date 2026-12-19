@@ -58,23 +58,8 @@ The designated coordinator reads `../fleet/docs/skills/coordinator.md` before pl
 
 ## Gates
 
-**Read a gate's entry in [docs/policies/gates.md](docs/policies/gates.md) before changing the gate or relying on it.** That file holds what each gate proves, its bound, its trims and the measurements behind them; this section is the short list.
-
-- **Node 24**, pinned by `.nvmrc` and `engines.node`; run against v24.18.1. A version mismatch is not a code failure, so check it before reading a red gate as one. Playwright's chromium, WebKit and Firefox must be installed once (`npx playwright install chromium webkit firefox`), because `npm run devices` also loads the library and chapter 1 in WebKit and Firefox. The gates need the network: every page fetches the fonts from Google Fonts and the 3D figures fetch the pinned Three.js from jsdelivr, and a failed request is a failure.
-- **`npm test` is the gate**, and it passes on the tree that is handed back or lands. Until a core gate exists and this file names it, `npm test` stays the commit gate ([audit evidence](docs/policies/local-rules-evidence.md#what-the-ten-points-rest-on--evidence-not-rules), item 6). `tools/test.js` runs thirteen steps as separate processes, cheapest first, with no pipe anywhere, and stops at the first red one, naming it. Each is also runnable alone, and each states its own bound in its file header:
-  1. `npm run unit`: the unit tests, `node --test "test/*.test.js"`.
-  2. `npm run check`: every page's authored prose and the study data beside it, and which chapters the site says can be read against the chapters on disk.
-  3. `npm run theme`: the reader's theme is on the page before first paint.
-  4. `npm run shot`: every page at 390, 1024 and 1440 px in both themes, clocks pinned; writes `out/shots/`.
-  5. `npm run flow`: the reader controls, through real mouse, keyboard and drag input.
-  6. `npm run drive`: every figure's own controls, one recipe per kind; a recipe polls, never sleeps.
-  7. `npm run pinned`: no figure moves on its own after a control is worked with its clock pinned.
-  8. `npm run sitting`: a study sitting done by keyboard; no label claims more than the record.
-  9. `npm run narrow`: every figure at a 390 px stage, and every state a press opens there.
-  10. `npm run legible`: the contrast of every figure glyph against the pixels under it.
-  11. `npm run devices`: nine emulated devices, each pressed with the input it has.
-  12. `npm run sweep3d`: every WebGL figure from fifteen views; writes `out/sweep/`.
-  13. `npm run subpath`: the published tree served under `/textbook/`, at two widths in both themes.
+- **Node 24**, pinned by `.nvmrc` and `engines.node`; run against v24.18.1. Playwright's chromium, WebKit and Firefox must be installed once (`npx playwright install chromium webkit firefox`), because `npm run devices` also loads the library and chapter 1 in WebKit and Firefox. The gates need the network: every page fetches the fonts from Google Fonts and the 3D figures fetch the pinned Three.js from jsdelivr, and a failed request is a failure.
+- **`npm test` is the gate**, and it passes on the tree that is handed back or lands. Until a core gate exists and this file names it, `npm test` stays the commit gate ([audit evidence](docs/policies/local-rules-evidence.md#what-the-ten-points-rest-on--evidence-not-rules), item 6). `tools/test.js` runs the full suite of separate gate processes cheapest first (each individually runnable from `package.json`, with its claim and bound in its own file header under `tools/`).
 - **`npm run audit`** (`npm audit --audit-level=high`) is the dependency-audit gate; re-run it on any dependency change. It sits outside `npm test` because it reaches the registry.
 - Every gate is proved red before it counts, and the proof is in `docs/learning/gate-proofs.md`: **read that file's index and the one entry it sends you to, never the file.** A green run proves what the gate's header says and nothing past it. The screenshots the gates write are the check for the pixels, and the person who looks at them says so in the work folder's plan.
 - Not gates: `npm run perf` (frame time and draw calls on the machine it runs on), `npm run figure -- <kind>` (one pinned frame of one figure), `npm run inspect <page>` (viewport frames at named elements), `npm run review` (what the reader's study record says, calling no model), `npm run progress:export` and `npm run progress:import` (the record's backup and the way a sitting read on a phone reaches the agent). These are the instruments; a scratch probe names which of them it stands in for.
@@ -94,7 +79,7 @@ The designated coordinator reads `../fleet/docs/skills/coordinator.md` before pl
 - **No word the book shows about a reader may claim more than the record supports.** "Learned well" is the store's verdict — high recall, about a week of stability, a recent success, and success in two formats — and not the scheduler's `review` state, which only means a card is past its learning steps. `npm run sitting` holds this.
 - **The prose is never hidden, locked, gated or reordered by the study system.** It annotates and it reorders practice. A reader may always read anything, including the parts they are bad at.
 - **The reader's record is theirs and stays local.** `progress/` is git-ignored, nothing leaves the machine, and there are no accounts. What a round commits is its conclusions, not the raw log.
-- Locally high-risk, so it gets independent review: the figure contract, the handshake, the scheduler and the mastery thresholds, the content checker's rules, and any change to `AGENTS.md`, `docs/policies/gates.md`, `docs/policies/local-rules.md` or `docs/design/`.
+- Locally high-risk, so it gets independent review: the figure contract, the handshake, the scheduler and the mastery thresholds, the content checker's rules, and any change to `AGENTS.md`, `docs/policies/local-rules.md` or `docs/design/`.
 
 ## Conventions
 
@@ -103,5 +88,5 @@ The designated coordinator reads `../fleet/docs/skills/coordinator.md` before pl
 - British spelling in the prose (organised, colour, metre); SI units with a space (20 µm); old-style figures in text, lining and tabular in tables.
 - Figure modules live in `src/figures/<kind>.js`, registered in `src/figures/registry.js`; shared helpers in `src/figures/lib/`. Controls inside a stage use the `.fig-*` classes in `components.css`; figure-private styles are scoped under a unique class inside the figure's root.
 - Work rounds in `docs/work/<id>_<theme>/`; worker handoffs and reviews in that folder's `reviews/`.
-- `README.md` stays reader-facing: what the book is and how to open it. `docs/design/textbook.md` holds the design. `AGENTS.md` holds the rules: what builds the book, and the short list of what proves it. What each gate proves, and its bound, is looked up in `docs/policies/gates.md`; the repo-only rules and the owner's current direction, with their evidence, are in `docs/policies/local-rules.md`.
+- `README.md` stays reader-facing: what the book is and how to open it. `docs/design/textbook.md` holds the design. `AGENTS.md` holds the rules: what builds the book, and the short list of what proves it. Each gate's claim and bound lives in its own file header under `tools/`; the repo-only rules and the owner's current direction, with their evidence, are in `docs/policies/local-rules.md`.
 - **The three standing records are looked up, not read.** `docs/learning/gate-proofs.md`, `docs/learning/defect-register.md` and a round's `docs/work/<id>_<theme>/plan.md` are append-only by design, each already runs to tens or hundreds of kilobytes, and each opens with a statement of the file's shape and an index of every entry, one line each. Read the top, then the entry the index names. Writing a new entry means copying the shape from that header — not reading a neighbour for the form. The live state of a round is the top section of its `plan.md`; everything under it is that round's narrative and is history, not instructions.
