@@ -58,6 +58,7 @@ In file order. Every line is one `##` entry.
 | [2026-09-24 — a comma after a glossary term began a line on its own](#2026-09-24--a-comma-after-a-glossary-term-began-a-line-on-its-own) | the comma after "pyrimidine dimer" alone at the start of a line, chapter 8 at 390 px; 172 of the 218 marks glued to a term strand at some width | `test/term-hold.test.js`, which holds the markup and the stylesheet. **No gate measures where a line breaks** |
 | [2026-12-21 — WebKit rejected a Chromium switch](#2026-12-21--webkit-rejected-a-chromium-switch) | `npm run devices` stopped at WebKit startup on Ubuntu | `test/browser-quiet.test.js` checks launch arguments for each engine |
 | [2026-12-21 — Firefox failed both 3D figures on Ubuntu](#2026-12-21--firefox-failed-both-3d-figures-on-ubuntu) | Chapter 1 logged errors at both widths | The Firefox launch test and the chapter device check |
+| [2026-12-21 — WebKit measured the drawer before it closed](#2026-12-21--webkit-measured-the-drawer-before-it-closed) | A phone drawer still covered the page after a tap | The drawer poll checks the requested edge over two frames |
 
 **By area, for when you are changing something and want what is still unwatched there.**
 
@@ -867,3 +868,11 @@ The owner asked to “continue until all three are green”. Once WebKit launche
 The two figures need WebGL. The frame checks for it before mounting either figure. `tools/devices.js` selected a software renderer for Chromium but left Firefox at its defaults on a Linux runner with no GPU. The old log lost the exception message, so it could not distinguish context creation from a later mount error.
 
 Now checked by the [launch test](gate-proofs.md#linux-firefox-software-webgl-testbrowser-quiettestjs) and `npm run devices`. The workflow loads the same chapter on both Firefox widths early and runs the full matrix in `npm test`. The gate logs the frame's own error when Firefox drops the message. These loads check for errors on the page and do not exercise every orbit control.
+
+## 2026-12-21 — WebKit measured the drawer before it closed
+
+The owner asked to “continue until all three are green”. In [job 157389381446](https://github.com/yanfengliu/textbook/actions/runs/50981173335/job/157389381446), WebKit on the small phone reported “tapping outside the drawer did not close it (x 0)” and “following a link left the drawer open over the text (x -46)” in biology chapter 1. The navigation and scroll unlock passed.
+
+The wait accepted any two equal boxes on distinct frames after movement. A pause at an intermediate transform satisfied that rule. The opening check also accepted a negative x, so a partial open could become the next wait's starting box. The log gives the measured positions but cannot reconstruct every animation frame.
+
+Now checked by the [drawer wait regression](gate-proofs.md#devices-drawer-endpoints-testdrawer-waittestjs). Both opens and both closes require the requested edge, no running transform transition and an unchanged box across distinct frames within five seconds. The poll also requests another rendering opportunity because idle Firefox stopped advancing its timeline at x 0. The device suite still taps the real controls and checks focus, visibility, navigation and scroll locking.

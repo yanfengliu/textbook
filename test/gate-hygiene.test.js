@@ -1,6 +1,6 @@
 // Gate hygiene: a wait in a gate polls the artefact, never the wall clock.
 //
-// Reads every `tools/*.js` file statically (ignoring comments and `POLL_MS`
+// Reads every `tools/*.js` file and the shared device poll statically (ignoring comments and `POLL_MS`
 // poll-loop ticks) and forbids adding any new raw `waitForTimeout(...)` sleep.
 // Pre-existing elapsed-time measurement windows, scroll/transition settles, and
 // manual visual-inspection scripts are ratcheted at their exact current counts;
@@ -106,6 +106,8 @@ test('tools/*.js adds no new raw waitForTimeout() calls past the documented ratc
     .sort();
   assert.ok(files.length >= 15, `expected at least 15 tools/*.js files, found ${files.length}`);
 
+  // Keep the device poll covered now that it can also be tested in isolation.
+  files.push('lib/settled.js');
   const present = new Set(files);
   for (const allowlisted of Object.keys(ALLOWED_RAW_WAIT_FOR_TIMEOUT)) {
     assert.ok(
@@ -130,6 +132,6 @@ test('tools/*.js adds no new raw waitForTimeout() calls past the documented ratc
   assert.deepEqual(
     violations,
     [],
-    `New raw waitForTimeout() sleeps found in tools/*.js; poll the artefact instead of sleeping:\n${violations.join('\n')}`,
+    `New raw waitForTimeout() sleeps found in the gate scripts; poll the artefact instead of sleeping:\n${violations.join('\n')}`,
   );
 });
