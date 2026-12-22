@@ -14,8 +14,8 @@
 // Applied by `--require ./tools/zj-quiet-browser.cjs` on each `node` invocation — every browser-launching
 // script in package.json carries it, and `tools/test.js`'s spawner prepends it to each gate it runs, so the
 // gates inherit it. `--require` is evaluated before any ESM import, which is what makes ONE preload cover
-// every `chromium.launch()` in the process without editing the gate that calls it — including launches
-// that do not go through `tools/lib/browser.js`, such as the WebKit and Firefox arms in `tools/devices.js`.
+// every `chromium.launch()` in the process, including the direct call in `tools/devices.js`.
+// The switches belong to Chromium. Linux WebKit rejects `--noerrdialogs` before the first page loads.
 //
 // **It used to say `NODE_OPTIONS=--require=…`, and nothing in this repository ever set `NODE_OPTIONS`.** So
 // the mitigation was inert in every run: measured 2026-09-16 (`out/gpu/preload-engaged.mjs`), a plain
@@ -36,13 +36,11 @@ function quietArgs(args) {
 }
 
 function patch(playwright) {
-  for (const name of ['chromium', 'firefox', 'webkit']) {
-    const type = playwright[name];
-    if (!type || type.__zjQuiet) continue;
-    const original = type.launch.bind(type);
-    type.launch = (options = {}) => original({ ...options, args: quietArgs(options.args) });
-    type.__zjQuiet = true;
-  }
+  const { chromium } = playwright;
+  if (!chromium || chromium.__zjQuiet) return playwright;
+  const original = chromium.launch.bind(chromium);
+  chromium.launch = (options = {}) => original({ ...options, args: quietArgs(options.args) });
+  chromium.__zjQuiet = true;
   return playwright;
 }
 

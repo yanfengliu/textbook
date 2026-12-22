@@ -20,12 +20,8 @@ const posix = (path) => path.split(sep).join('/');
 
 // Every gate below is spawned with the quiet-browser preload ahead of its script.
 //
-// Why here and not in `tools/lib/browser.js`. `tools/zj-quiet-browser.cjs` patches `chromium.launch()`
-// on playwright's own browser type, so ONE preload covers every launch in a process — including the
-// launches that do not go through `lib/browser.js`, such as `tools/devices.js`'s WebKit and Firefox
-// arms. Putting the three flags into `launch()` instead would cover only this repository's helper and
-// leave those unquiet, and two mechanisms merging one flag list drift apart. So the wrapper stays the
-// only place the flags are written, and the wiring is what makes it load.
+// The preload patches Playwright's chromium.launch() so it also covers direct calls outside
+// tools/lib/browser.js, including tools/devices.js. WebKit and Firefox use their own defaults.
 //
 // It did not load. Measured 2026-09-16 (`out/gpu/quiet-engaged.mjs`): a plain `node tools/devices.js`
 // read back a 53-argument chromium command line with `--noerrdialogs --disable-crash-reporter

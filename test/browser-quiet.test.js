@@ -1,7 +1,7 @@
 // The browser-quiet check, source half.
 //
 // Claim: `tools/zj-quiet-browser.cjs` declares the flags that suppress chromium's crash dialog, and
-// applies them by APPENDING to a launch's own args rather than replacing them.
+// appends them once to each Chromium launch. WebKit and Firefox keep their original launch arguments.
 //
 // Why it exists: chromium reports an internal breakpoint (0x80000003) by putting up a modal
 // `chrome-headless-shell.exe - Application Error` window. The window is raised by the browser, so it
@@ -53,22 +53,28 @@ test('the quiet flags are appended to a launch that already has some, never repl
   assert.deepEqual(quietArgs(), EXPECTED_FLAGS, 'a launch with no args of its own must still get the quiet flags');
 });
 
-test('the wrapper patches a browser type rather than a single launch', () => {
-  // `patch` is applied through NODE_OPTIONS before any ESM import, so every `chromium.launch()` in the
-  // process is covered. A patch that hooked one call would leave every other gate unquiet, which is the
-  // failure this asserts against — a fake playwright object, no browser involved.
-  const { patch, quietArgs } = require(WRAPPER);
-  const calls = [];
-  const fake = () => ({ launch: (options) => { calls.push(options); return 'launched'; } });
-  const playwright = { chromium: fake(), firefox: fake(), webkit: fake() };
-  patch(playwright);
-  for (const engine of ['chromium', 'firefox', 'webkit']) {
-    playwright[engine].launch({ args: ['--enable-unsafe-swiftshader'] });
-  }
-  assert.equal(calls.length, 3, 'patch() did not reach all three browser types');
-  for (const options of calls) {
-    assert.deepEqual(options.args, quietArgs(['--enable-unsafe-swiftshader']),
-      'a patched launch was not given the merged args; NODE_OPTIONS preloading covers every launch, so this is the whole mechanism');
-  }
+test('the preload appends quiet flags once to every Chromium launch', () => {
+  const { patch } = require(WRAPPER);
+  const chromium = { launch: (options) => options };
+  // A gate can preload the wrapper and also call patch() explicitly.
+  patch({ chromium });
+  patch({ chromium });
+  const args = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  assert.deepEqual(chromium.launch({ args, headless: true }), {
+    args: [...args, ...EXPECTED_FLAGS], headless: true,
+  });
+  assert.deepEqual(chromium.launch(), { args: EXPECTED_FLAGS });
   assert.ok(!readFileSync(WRAPPER, 'utf8').includes('TODO'), 'the wrapper still carries a TODO');
 });
+
+for (const engine of ['webkit', 'firefox']) {
+  test(`the preload leaves ${engine} launch arguments unchanged`, () => {
+    const { patch } = require(WRAPPER);
+    const browser = { launch: (options) => options };
+    patch({ chromium: { launch: () => {} }, [engine]: browser });
+    // devices.js launches these engines without options. Linux WebKit rejects Chromium switches.
+    assert.equal(browser.launch(), undefined, `${engine} received unexpected launch options`);
+    const options = { headless: true, args: ['--example'] };
+    assert.deepEqual(browser.launch(options), options);
+  });
+}
