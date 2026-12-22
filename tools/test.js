@@ -21,7 +21,7 @@ const posix = (path) => path.split(sep).join('/');
 // Every gate below is spawned with the quiet-browser preload ahead of its script.
 //
 // The preload patches Playwright's chromium.launch() so it also covers direct calls outside
-// tools/lib/browser.js, including tools/devices.js. WebKit and Firefox use their own defaults.
+// tools/lib/browser.js, including tools/devices.js. WebKit and Firefox keep their own launch options.
 //
 // It did not load. Measured 2026-09-16 (`out/gpu/quiet-engaged.mjs`): a plain `node tools/devices.js`
 // read back a 53-argument chromium command line with `--noerrdialogs --disable-crash-reporter

@@ -57,6 +57,7 @@ In file order. Every line is one `##` entry.
 | [2026-09-23 — the library page said only chapter 1 was ready](#2026-09-23--the-library-page-said-only-chapter-1-was-ready-with-five-chapters-published) | *"Chapter 1, “What is life?”, is ready; thirty-one more are outlined"* on the live front page and in README.md, with five chapters published | `npm run check`'s `checkChapterAvailability`: a book's contents page, the library page's shelf cards and README.md against the chapter directories on disk. **`docs/design/textbook.md` still says it and nothing reads it** |
 | [2026-09-24 — a comma after a glossary term began a line on its own](#2026-09-24--a-comma-after-a-glossary-term-began-a-line-on-its-own) | the comma after "pyrimidine dimer" alone at the start of a line, chapter 8 at 390 px; 172 of the 218 marks glued to a term strand at some width | `test/term-hold.test.js`, which holds the markup and the stylesheet. **No gate measures where a line breaks** |
 | [2026-12-21 — WebKit rejected a Chromium switch](#2026-12-21--webkit-rejected-a-chromium-switch) | `npm run devices` stopped at WebKit startup on Ubuntu | `test/browser-quiet.test.js` checks launch arguments for each engine |
+| [2026-12-21 — Firefox failed both 3D figures on Ubuntu](#2026-12-21--firefox-failed-both-3d-figures-on-ubuntu) | Chapter 1 logged errors at both widths | The Firefox launch test and the chapter device check |
 
 **By area, for when you are changing something and want what is still unwatched there.**
 
@@ -858,3 +859,11 @@ The front page's card for the biology book read, word for word: *"An interactive
 “Cannot parse arguments: Unknown option --noerrdialogs” stopped WebKit before it opened a page in [CI job 157174078233](https://github.com/yanfengliu/textbook/actions/runs/50916475268/job/157174078233) on `2241f7b`.
 
 The preload in `tools/zj-quiet-browser.cjs` added Chromium’s crash-dialog switches to every browser type. The unit test required that behaviour, so only the real launch in `npm run devices` caught the error. The preload now patches Chromium alone. [The regression test](gate-proofs.md#browser-quiet-only-chromium-receives-the-crash-dialog-flags-testbrowser-quiettestjs) checks that Chromium keeps its WebGL arguments and receives the switches once, while WebKit and Firefox keep their original arguments.
+
+## 2026-12-21 — Firefox failed both 3D figures on Ubuntu
+
+The owner asked to “continue until all three are green”. Once WebKit launched correctly, [run 50962822255](https://github.com/yanfengliu/textbook/actions/runs/50962822255) on `7d51198` reported `console.error: figure fig-cell (cell3d) failed: Error` and the corresponding `fig-dna` error on both the small phone and desktop in Firefox. Windows had passed all 82 loads.
+
+The two figures need WebGL. The frame checks for it before mounting either figure. `tools/devices.js` selected a software renderer for Chromium but left Firefox at its defaults on a Linux runner with no GPU. The old log lost the exception message, so it could not distinguish context creation from a later mount error.
+
+Now checked by the [launch test](gate-proofs.md#linux-firefox-software-webgl-testbrowser-quiettestjs) and `npm run devices`. The workflow loads the same chapter on both Firefox widths early and runs the full matrix in `npm test`. The gate logs the frame's own error when Firefox drops the message. These loads check for errors on the page and do not exercise every orbit control.

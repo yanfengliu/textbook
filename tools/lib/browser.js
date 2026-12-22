@@ -11,6 +11,21 @@ import { fileURLToPath } from 'node:url';
 // RTX 4090 renders every gate through SwiftShader. So this is not a fallback enabler but the switch that
 // chooses the CPU rasterizer, and it is the reason the default below stays on the CPU.
 export const WEBGL_ARGS = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+
+// The Linux device gate runs without a display or GPU. Firefox needs Mesa's surfaceless EGL path
+// to create the WebGL contexts used by the 3D figures. Keep these settings in its child process.
+export function launchDeviceFirefox(firefox, platform = process.platform, env = process.env) {
+  if (platform !== 'linux') return firefox.launch();
+  return firefox.launch({
+    headless: true,
+    firefoxUserPrefs: { 'webgl.force-enabled': true },
+    env: {
+      ...env, LIBGL_ALWAYS_SOFTWARE: 'true', GALLIUM_DRIVER: 'llvmpipe',
+      MOZ_WEBGL_FORCE_EGL: '1', EGL_PLATFORM: 'surfaceless',
+    },
+  });
+}
+
 // Try the real GPU through ANGLE/D3D11; falls back to SwiftShader when no GPU is usable.
 // `--use-angle=d3d11` alone reaches the GPU; no headful launch and no `--headless=new` is needed, and
 // `--use-gl=angle` is redundant with it (measured on all eight configurations, out/gpu/renderer.json).

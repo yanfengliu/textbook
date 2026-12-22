@@ -2,6 +2,7 @@
 //
 // Claim: `tools/zj-quiet-browser.cjs` declares the flags that suppress chromium's crash dialog, and
 // appends them once to each Chromium launch. WebKit and Firefox keep their original launch arguments.
+// The device gate requests software WebGL from headless Firefox on Linux alone.
 //
 // Why it exists: chromium reports an internal breakpoint (0x80000003) by putting up a modal
 // `chrome-headless-shell.exe - Application Error` window. The window is raised by the browser, so it
@@ -72,9 +73,26 @@ for (const engine of ['webkit', 'firefox']) {
     const { patch } = require(WRAPPER);
     const browser = { launch: (options) => options };
     patch({ chromium: { launch: () => {} }, [engine]: browser });
-    // devices.js launches these engines without options. Linux WebKit rejects Chromium switches.
+    // Linux WebKit rejects Chromium switches, and Firefox has its own WebGL configuration.
     assert.equal(browser.launch(), undefined, `${engine} received unexpected launch options`);
     const options = { headless: true, args: ['--example'] };
     assert.deepEqual(browser.launch(options), options);
   });
 }
+
+test('the device gate gives Linux Firefox its own headless software WebGL settings', async () => {
+  const { launchDeviceFirefox } = await import('../tools/lib/browser.js');
+  const firefox = { launch: (...args) => args };
+  const env = Object.freeze({ PATH: '/bin', GALLIUM_DRIVER: 'other' });
+  assert.deepEqual(launchDeviceFirefox(firefox, 'linux', env), [{
+    headless: true,
+    firefoxUserPrefs: { 'webgl.force-enabled': true },
+    env: {
+      PATH: '/bin', LIBGL_ALWAYS_SOFTWARE: 'true', GALLIUM_DRIVER: 'llvmpipe',
+      MOZ_WEBGL_FORCE_EGL: '1', EGL_PLATFORM: 'surfaceless',
+    },
+  }]);
+  for (const platform of ['darwin', 'win32']) {
+    assert.deepEqual(launchDeviceFirefox(firefox, platform, env), []);
+  }
+});

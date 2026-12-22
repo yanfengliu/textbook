@@ -39,8 +39,17 @@ jobs:
       # when one is missing, so a chromium-only install fails that step. --with-deps brings the system
       # libraries the runner does not ship; all three took 49 s here (run 35938466158).
       - run: npx playwright install --with-deps chromium webkit firefox
-      # The runner has no GPU, so the 3D figures render through SwiftShader. npm run perf is
-      # deliberately not run here: it measures the machine it runs on.
+      # Chromium uses SwiftShader. Headless Firefox needs Mesa for the same 3D figures.
+      - run: sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
+      # Catch a missing software renderer before spending an hour on the other gates.
+      # Keep the selectors local to this step so npm test runs the entire device matrix.
+      - name: Check Firefox on the chapter with 3D figures
+        env:
+          DEVICE_ENGINES: firefox
+          DEVICE_PAGES: biology/ch01
+          DEVICE_LABEL: firefox-check
+        run: npm run devices
+      # npm run perf measures the machine it runs on and is deliberately omitted here.
       - run: npm test
       - if: failure()
         uses: actions/upload-artifact@v4

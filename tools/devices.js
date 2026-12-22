@@ -151,7 +151,7 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { devices as playwrightDevices, chromium, webkit, firefox } from 'playwright';
 import { startServer } from './serve.js';
-import { WEBGL_ARGS, collectErrors, PAGES, BOOKS } from './lib/browser.js';
+import { WEBGL_ARGS, launchDeviceFirefox, collectErrors, PAGES, BOOKS } from './lib/browser.js';
 import { cacheExternal } from './lib/net-cache.js';
 import { trim, PAGE_HINT } from './lib/trim.js';
 
@@ -234,7 +234,7 @@ const PHASE_TIMEOUT_FLAG = 'phase-budget: ';
 const ENGINES = [
   { id: 'chromium', launch: () => chromium.launch({ args: WEBGL_ARGS }), full: true },
   { id: 'webkit', launch: () => webkit.launch(), full: false },
-  { id: 'firefox', launch: () => firefox.launch(), full: false },
+  { id: 'firefox', launch: () => launchDeviceFirefox(firefox), full: false },
 ];
 
 // Which pages the two secondary engines run: the library and one chapter, which between them carry
@@ -1120,6 +1120,14 @@ try {
             // (coreBundle.js:20916 the font wait, :20912 the prepare, :44556 the capture).
             const line = err.message.split('\n')[0];
             found.push(line.startsWith(PHASE_TIMEOUT_FLAG) ? line.slice(PHASE_TIMEOUT_FLAG.length) : `${line} — thrown while this load was in ${phase}. ${why}`);
+          }
+          // Firefox can reduce the console's Error object to the word "Error". Include the frame's
+          // own message when available, while retaining every original error and its verdict.
+          if (errors.some((e) => e.startsWith('console.error: figure '))) {
+            const failures = await page.evaluate(() => Object.entries(window.__textbook?.figures ?? {})
+              .filter(([, figure]) => figure.state === 'error')
+              .map(([id, figure]) => [id, figure.error])).catch(() => []);
+            for (const [id, reason] of failures) console.log(thisLoad, id, reason);
           }
           for (const e of errors) found.push(e);
           loads += 1;
